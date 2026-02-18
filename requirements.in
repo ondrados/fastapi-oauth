@@ -4,3 +4,4 @@ jinja2
 itsdangerous
 pyjwt[crypto]
 oauthlib
+httpx
