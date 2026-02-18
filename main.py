@@ -54,7 +54,7 @@ class OAuthClient:
         authorization_uri: str = self._client.prepare_request_uri(  # noqa
             uri=self.AUTHORIZATION_URI,
             redirect_uri=self.redirect_uri,
-            scope=["openid", "profile", "email"],
+            scope=self.scope,
             state=state,
         )
         return authorization_uri, state
@@ -80,8 +80,7 @@ class OAuthClient:
 
         async with httpx.AsyncClient() as c:
             response = await c.post(self.TOKEN_URI, params=params)
-            if response.status_code == 200:
-                return response.json()
+            response.raise_for_status()
             return response.json()
 
     async def revoke_token(self, token: str, token_type_hint: str) -> dict:
@@ -93,7 +92,7 @@ class OAuthClient:
 
         async with httpx.AsyncClient() as c:
             response = await c.post(url=url, params=params, headers=headers)
-            return response.json()
+            response.raise_for_status()
 
     async def get_google_jwks(self):
         async with httpx.AsyncClient() as c:
@@ -124,7 +123,7 @@ class OAuthClient:
             )
             return payload
         else:
-            raise Exception("Key ID not found in JWKS")
+            raise ValueError("Key ID not found in JWKS")
 
     async def get_user_info(self, access_token: str) -> dict:
         async with httpx.AsyncClient() as c:
@@ -136,7 +135,7 @@ class OAuthClient:
 client = OAuthClient(
     client_id=os.environ.get("CLIENT_ID"),
     client_secret=os.environ.get("CLIENT_SECRET"),
-    redirect_uri="http://localhost:8000/callback",
+    redirect_uri=os.environ.get("REDIRECT_URI", "http://localhost:8000/callback"),
     scope=["openid", "profile", "email"],
 )
 
